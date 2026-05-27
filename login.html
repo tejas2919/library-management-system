@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="login-reference-wrap">
+    <div class="login-reference-card">
+        <div class="login-visual-panel d-none d-md-flex">
+            <div class="login-visual-art">
+                <i class="bi bi-emoji-smile"></i>
+            </div>
+            <div class="login-visual-caption">
+                <h4>Welcome Back</h4>
+                <p>Library Management System</p>
+            </div>
+        </div>
+        <div class="login-form-panel">
+            <div class="login-form-head text-center">
+                <h2>Login</h2>
+            </div>
+            <form method="POST" action="{{ url_for('login') }}" class="login-form-grid">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="email" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" name="password" required>
+                </div>
+                <div class="text-end mb-3">
+                    <a href="{{ url_for('signup') }}" class="small login-inline-link">Create account</a>
+                </div>
+                <button class="btn login-submit-btn w-100" type="submit">Log in</button>
+            </form>
+            <div class="login-divider">or continue with</div>
+            <div class="login-social-row">
+                <span><i class="bi bi-google"></i></span>
+                <span><i class="bi bi-facebook"></i></span>
+                <span><i class="bi bi-apple"></i></span>
+            </div>
+            <p class="small text-muted mb-0 text-center mt-3">
+                Demo: admin@lms.com / admin123
+            </p>
+            <p class="small text-muted mb-0 text-center">
+                Student: aarav@lms.com / student123
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}

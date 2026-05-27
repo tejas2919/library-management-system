@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title or "Library Management System" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-bg-glow page-bg-glow-1"></div>
+    <div class="page-bg-glow page-bg-glow-2"></div>
+    <div class="{{ 'app-shell' if session.get('user_id') else '' }}">
+        {% if session.get('user_id') %}
+        <aside class="app-sidebar" id="appSidebar">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-4" href="{{ url_for('dashboard') }}">
+                <span class="brand-badge"><i class="bi bi-journal-richtext"></i></span> Library Management System
+            </a>
+            <button class="btn btn-sm btn-outline-light mb-3 d-lg-none" id="sidebarCloseBtn" type="button">Close</button>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-link"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            {% if session.get('role') == 'admin' %}
+            <a href="{{ url_for('download_transactions_report') }}" class="sidebar-link"><i class="bi bi-file-earmark-arrow-down"></i> Transactions Report</a>
+            <a href="{{ url_for('download_overdue_report') }}" class="sidebar-link"><i class="bi bi-clock-history"></i> Overdue Report</a>
+            {% else %}
+            <a href="#book-gallery" class="sidebar-link"><i class="bi bi-grid-3x3-gap"></i> Book Gallery</a>
+            <a href="#ai-explainability" class="sidebar-link"><i class="bi bi-lightbulb"></i> Explainability</a>
+            {% endif %}
+        </aside>
+        {% endif %}
+
+        <div class="{{ 'app-main' if session.get('user_id') else '' }}">
+            <nav class="navbar navbar-expand-lg navbar-dark glass-nav sticky-top">
+                <div class="{{ 'container-fluid' if session.get('user_id') else 'container' }}">
+                    {% if session.get('user_id') %}
+                    <button class="btn btn-outline-light btn-sm d-lg-none" id="sidebarOpenBtn" type="button">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    {% else %}
+                    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('dashboard') }}">
+                        <span class="brand-badge"><i class="bi bi-journal-richtext"></i></span> Library Management System
+                    </a>
+                    {% endif %}
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        {% if session.get('user_id') %}
+                        <button class="btn btn-outline-light btn-sm rounded-pill px-3" id="themeToggleBtn" type="button">
+                            <i class="bi bi-moon-stars me-1"></i>Theme
+                        </button>
+                        <button class="btn btn-light btn-sm rounded-pill px-3 position-relative" id="openNotificationsBtn" type="button">
+                            <i class="bi bi-bell me-1"></i>Alerts
+                            <span class="notification-dot" id="notificationCountBadge">0</span>
+                        </button>
+                        <span class="text-white-50 small d-none d-md-inline">{{ session.get('name') }} ({{ session.get('role') }})</span>
+                        <a class="btn btn-light btn-sm rounded-pill px-3" href="{{ url_for('logout') }}">
+                            <i class="bi bi-box-arrow-right me-1"></i>Logout
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </nav>
+
+            <main class="{{ 'container-fluid py-4 px-lg-4 dashboard-main' if session.get('user_id') else 'container py-4' }}">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                <div class="{{ 'dashboard-frame' if session.get('user_id') else '' }}">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    {% if session.get('user_id') %}
+    <div class="notification-panel" id="notificationPanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Real-time Notifications</h6>
+            <button class="btn btn-sm btn-outline-secondary" id="closeNotificationsBtn" type="button">Close</button>
+        </div>
+        <div id="notificationList" class="notification-list"></div>
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <p class="hero-kicker mb-1">Student Learning Hub</p>
+            <h2 class="mb-0">Your Smart Library Dashboard</h2>
+        </div>
+        <span class="hero-pill"><i class="bi bi-robot me-1"></i> AI Assistant Active</span>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card metric-card metric-blue"><div class="card-body"><h6>Total Books</h6><h3>{{ total_books }}</h3><p class="mb-0 small">Books listed in LMS</p></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card metric-card metric-gold"><div class="card-body"><h6>Issued Books</h6><h3>{{ issued_books }}</h3><p class="mb-0 small">Borrowed by students</p></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card metric-card metric-red"><div class="card-body"><h6>Overdue</h6><h3>{{ overdue }}</h3><p class="mb-0 small">Pending due books</p></div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card dashboard-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>My Borrowing Trend</span>
+                <small class="text-muted">Monthly learning pace</small>
+            </div>
+            <div class="card-body">
+                <canvas id="borrowTrendChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-header">My Most Borrowed Topics</div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card dashboard-card mb-4" id="book-gallery">
+            <div class="card-header">Book Gallery (Card View)</div>
+            <div class="card-body">
+                <div class="book-grid">
+                    {% for book in all_books %}
+                    <article class="book-card animate-float">
+                        <div class="book-cover">{{ (book.title[:2] if book.title else 'BK')|upper }}</div>
+                        <div class="book-meta">
+                            <h6>{{ book.title }}</h6>
+                            <p class="mb-1">{{ book.author }}</p>
+                            <span class="badge text-bg-primary">{{ book.category }}</span>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card dashboard-card mb-4">
+            <div class="card-header">My Borrow History</div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover modern-table">
+                    <thead><tr><th>ID</th><th>Book</th><th>Issue</th><th>Due</th><th>Return</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for t in my_history %}
+                        <tr>
+                            <td>{{ t.id }}</td><td>{{ t.title }}</td><td>{{ t.issue_date }}</td><td>{{ t.due_date }}</td><td>{{ t.return_date or "-" }}</td><td>
+                                <span class="badge {{ 'text-bg-success' if t.status == 'returned' else 'text-bg-warning' }}">{{ t.status }}</span>
+                            </td>
+                            <td>
+                                {% if t.status == 'issued' %}
+                                <form method="POST" action="{{ url_for('return_book', transaction_id=t.id) }}">
+                                    <button class="btn btn-sm btn-outline-success">Return</button>
+                                </form>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card dashboard-card">
+            <div class="card-header">Search Books</div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-8"><input class="form-control form-control-lg" id="searchInput" placeholder="Search by title or author"></div>
+                    <div class="col-md-4"><input class="form-control form-control-lg" id="categoryInput" placeholder="Filter by category"></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover modern-table">
+                        <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Action</th></tr></thead>
+                        <tbody id="booksTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card dashboard-card mb-3">
+            <div class="card-header">AI Recommendations</div>
+            <div class="card-body">
+                {% if recommendations %}
+                    <ul class="mb-0 recommendation-list">
+                        {% for item in recommendations %}
+                            <li>
+                                <strong>{{ item.title }}</strong>
+                                <div class="small text-muted">{{ item.reason }}</div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="mb-0 text-muted">Borrow some books to get personalized recommendations.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card dashboard-card mb-3" id="ai-explainability">
+            <div class="card-header">Model Explainability</div>
+            <div class="card-body">
+                {% if recommendations %}
+                    {% for item in recommendations %}
+                        <div class="explainability-item">
+                            <h6 class="mb-1">{{ item.title }}</h6>
+                            <p class="mb-1 small">{{ item.reason }}</p>
+                            <div class="small text-muted">
+                                Collaborative Score: {{ item.collaborative_score }} | Content Score: {{ item.content_score }} | Final Score: {{ item.final_score }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="mb-0 text-muted">Explainability appears after recommendations are generated.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card dashboard-card mb-3">
+            <div class="card-header">AI Insights For You</div>
+            <div class="card-body">
+                {% if ai_insights %}
+                    <ul class="mb-0">
+                        {% for insight in ai_insights %}
+                            <li>{{ insight }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="mb-0 text-muted">Borrow more books to unlock smarter insights.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card dashboard-card mb-3">
+            <div class="card-header">Your Top Books</div>
+            <div class="card-body">
+                {% if analytics.top_books %}
+                    <ul class="list-group list-group-flush analytics-list">
+                        {% for item in analytics.top_books %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ item.title }}</span>
+                                <span class="badge text-bg-primary rounded-pill">{{ item.borrow_count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="mb-0 text-muted">Borrow a few books to unlock insights.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card dashboard-card mb-3">
+            <div class="card-header">Predicted Demand</div>
+            <div class="card-body">
+                {% if demand_predictions %}
+                    <ul class="mb-0">
+                    {% for p in demand_predictions %}
+                        <li>{{ p.title }} ({{ p.predicted_borrows }}) - {{ p.confidence }} confidence</li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="mb-0 text-muted">Not enough historical data yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card dashboard-card chatbot-widget">
+            <div class="card-header">AI Chat Assistant</div>
+            <div class="card-body">
+                <div id="chatMessages" class="chat-box mb-2"></div>
+                <div class="input-group">
+                    <input id="chatInput" class="form-control" placeholder="Ask about books...">
+                    <button id="chatSendBtn" class="btn btn-dark" type="button">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script id="student-analytics-data" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}

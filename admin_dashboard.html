@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <p class="hero-kicker mb-1">Admin Control Center</p>
+            <h2 class="mb-0">Library Operations Dashboard</h2>
+        </div>
+        <span class="hero-pill"><i class="bi bi-stars me-1"></i> AI Enabled</span>
+    </div>
+</section>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-dark" href="{{ url_for('download_transactions_report') }}"><i class="bi bi-download me-1"></i>Transactions CSV</a>
+    <a class="btn btn-outline-dark" href="{{ url_for('download_overdue_report') }}"><i class="bi bi-download me-1"></i>Overdue CSV</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card metric-card metric-blue"><div class="card-body"><h6>Total Books</h6><h3>{{ total_books }}</h3><p class="mb-0 small">Available in catalog</p></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card metric-gold"><div class="card-body"><h6>Issued Books</h6><h3>{{ issued_books }}</h3><p class="mb-0 small">Currently with students</p></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card metric-red"><div class="card-body"><h6>Overdue</h6><h3>{{ overdue }}</h3><p class="mb-0 small">Need urgent follow-up</p></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card metric-purple"><div class="card-body"><h6>Students</h6><h3>{{ total_students }}</h3><p class="mb-0 small">Active registered users</p></div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card dashboard-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Borrow Trend</span>
+                <small class="text-muted">Monthly borrow volume</small>
+            </div>
+            <div class="card-body">
+                <canvas id="borrowTrendChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card dashboard-card h-100">
+            <div class="card-header">Top Borrowed Books</div>
+            <div class="card-body">
+                {% if analytics.top_books %}
+                    <ul class="list-group list-group-flush analytics-list">
+                        {% for item in analytics.top_books %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>{{ item.title }}</span>
+                                <span class="badge text-bg-primary rounded-pill">{{ item.borrow_count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0">Not enough transactions yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card dashboard-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Category Popularity</span>
+        <small class="text-muted">By transaction count</small>
+    </div>
+    <div class="card-body">
+        <canvas id="categoryChart" height="90"></canvas>
+    </div>
+</div>
+
+<div class="card dashboard-card mb-4">
+    <div class="card-header">AI Insights</div>
+    <div class="card-body">
+        {% if ai_insights %}
+            <ul class="mb-0">
+                {% for insight in ai_insights %}
+                    <li>{{ insight }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="mb-0 text-muted">Insights will appear as transactions grow.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card dashboard-card mb-4" id="book-gallery">
+    <div class="card-header">Book Cover Gallery</div>
+    <div class="card-body">
+        <div class="book-grid">
+            {% for book in books %}
+            <article class="book-card animate-float">
+                <div class="book-cover">{{ (book.title[:2] if book.title else 'BK')|upper }}</div>
+                <div class="book-meta">
+                    <h6>{{ book.title }}</h6>
+                    <p class="mb-1">{{ book.author }}</p>
+                    <span class="badge text-bg-primary">{{ book.category }}</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card dashboard-card mb-4">
+    <div class="card-header">Add New Book</div>
+    <div class="card-body">
+        <form class="row g-2" method="POST" action="{{ url_for('add_book') }}">
+            <div class="col-md-3"><input class="form-control" name="title" placeholder="Title" required></div>
+            <div class="col-md-3"><input class="form-control" name="author" placeholder="Author" required></div>
+            <div class="col-md-3"><input class="form-control" name="category" placeholder="Category" required></div>
+            <div class="col-md-2"><input class="form-control" type="number" min="1" name="quantity" placeholder="Quantity" required></div>
+            <div class="col-md-1 d-grid"><button class="btn btn-success">Add</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card dashboard-card mb-4">
+    <div class="card-header">Books Inventory</div>
+    <div class="card-body">
+        <div class="row g-2 mb-3">
+            <div class="col-md-8"><input class="form-control form-control-lg" id="searchInput" placeholder="Search by title or author"></div>
+            <div class="col-md-4"><input class="form-control form-control-lg" id="categoryInput" placeholder="Filter by category"></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle modern-table">
+                <thead>
+                    <tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th>Qty</th><th>Available</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="booksTableBody">
+                    {% for book in books %}
+                    <tr>
+                        <td>{{ book.id }}</td>
+                        <td>{{ book.title }}</td>
+                        <td>{{ book.author }}</td>
+                        <td>{{ book.category }}</td>
+                        <td>{{ book.quantity }}</td>
+                        <td>{{ book.available_quantity }}</td>
+                        <td class="d-flex gap-2">
+                            <form method="POST" action="{{ url_for('issue_book', book_id=book.id) }}">
+                                <input class="form-control form-control-sm mb-1" name="student_id" placeholder="Student ID">
+                                <button class="btn btn-sm btn-primary">Issue</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('delete_book', book_id=book.id) }}">
+                                <button class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card dashboard-card">
+    <div class="card-header">Transaction History</div>
+    <div class="card-body table-responsive">
+        <table class="table table-hover modern-table">
+            <thead><tr><th>ID</th><th>Book</th><th>Student</th><th>Issue</th><th>Due</th><th>Return</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr>
+                    <td>{{ t.id }}</td><td>{{ t.title }}</td><td>{{ t.student_name }}</td><td>{{ t.issue_date }}</td><td>{{ t.due_date }}</td><td>{{ t.return_date or "-" }}</td><td>
+                        <span class="badge {{ 'text-bg-success' if t.status == 'returned' else 'text-bg-warning' }}">{{ t.status }}</span>
+                    </td>
+                    <td>
+                        {% if t.status == 'issued' %}
+                        <form method="POST" action="{{ url_for('return_book', transaction_id=t.id) }}">
+                            <button class="btn btn-sm btn-outline-success">Return</button>
+                        </form>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script id="admin-analytics-data" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}
